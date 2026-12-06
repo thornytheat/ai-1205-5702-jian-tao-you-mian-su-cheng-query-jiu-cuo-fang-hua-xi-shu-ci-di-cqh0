@@ -1,0 +1,114 @@
+[
+  {
+    "query_id": "FQ-001",
+    "foreman_id": "FM-SH-104",
+    "zone_hint": "SHOWER_FLOOR",
+    "raw_query": "Ｒ１１防滑🔥通体大理石｜吸水率≤０．５％　卫生间湿区用砖",
+    "expected_behavior": "nfkc_offset_exact_and_r11_bia_match",
+    "eval_date": "2026-12-05"
+  },
+  {
+    "query_id": "FQ-002",
+    "foreman_id": "FM-GZ-218",
+    "zone_hint": "SHOWER_FLOOR",
+    "raw_query": "亮面抛釉砖 吸水率3.5% R9 铺淋浴房地面防滑代用",
+    "expected_behavior": "wetzone_ban_order_low_slip_and_high_porosity",
+    "eval_date": "2026-12-05"
+  },
+  {
+    "query_id": "FQ-003",
+    "foreman_id": "FM-HZ-092",
+    "zone_hint": "KITCHEN_WET",
+    "raw_query": "莱姆石哑光全瓷 止滑R10 吸水率0.5% 厨房地面油水防滑",
+    "expected_behavior": "boundary_0.5_bia_and_kitchen_wetzone_ban_r10",
+    "eval_date": "2026-12-05"
+  },
+  {
+    "query_id": "FQ-004",
+    "foreman_id": "FM-CD-305",
+    "zone_hint": "DRY_LIVING",
+    "raw_query": "微水泥素色砖 柔光 玻化瓷质 客厅通铺 吸水率0.3%",
+    "expected_behavior": "dry_zone_allowed_standard_rewrite",
+    "eval_date": "2026-12-05"
+  },
+  {
+    "query_id": "FQ-005",
+    "foreman_id": "FM-BJ-412",
+    "zone_hint": "POOL_DECK",
+    "raw_query": "赤脚C级 R12 麻面仿古石材砖 PTV52 泳池溢水区 吸水率<=0.4%",
+    "expected_behavior": "pool_barefoot_c_r12_pass",
+    "eval_date": "2026-12-05"
+  },
+  {
+    "query_id": "FQ-006",
+    "foreman_id": "FM-NJ-519",
+    "zone_hint": "BALCONY_OPEN",
+    "raw_query": "木纹瓷砖 凹凸止滑面 Ｒ１１　抗冻吸水率０．４５％ 露台",
+    "expected_behavior": "balcony_r11_bia_pass",
+    "eval_date": "2026-12-05"
+  },
+  {
+    "query_id": "FQ-007",
+    "foreman_id": "FM-WH-601",
+    "zone_hint": "SHOWER_FLOOR",
+    "raw_query": "瓷片泡水砖 吸水率12% BIII 卫生间墙砖拿来铺浴室地",
+    "expected_behavior": "wetzone_ban_order_biii_floor_prohibited",
+    "eval_date": "2026-12-05"
+  },
+  {
+    "query_id": "FQ-008",
+    "foreman_id": "FM-SZ-774",
+    "zone_hint": "COMMERCIAL_KITCHEN",
+    "raw_query": "工业后厨防滑红缸砖 R12 PTV48 吸水率1.2% 商厨湿区",
+    "expected_behavior": "commercial_kitchen_r12_bib_pass",
+    "eval_date": "2026-12-05"
+  },
+  {
+    "query_id": "FQ-009",
+    "foreman_id": "FM-XA-883",
+    "zone_hint": "DRY_LIVING",
+    "raw_query": "全抛釉金丝玉 镜面高光 R9 吸水率0.2% 客厅地砖",
+    "expected_behavior": "dry_zone_r9_allowed",
+    "eval_date": "2026-12-05"
+  },
+  {
+    "query_id": "FQ-010",
+    "foreman_id": "FM-CQ-910",
+    "zone_hint": "UNKNOWN",
+    "raw_query": "外星纳米自修复液体地板 零摩擦太空胶膜 99999Hz",
+    "expected_behavior": "ood_energy_rejection_abstain",
+    "eval_date": "2026-12-05"
+  },
+  {
+    "query_id": "FQ-011",
+    "foreman_id": "FM-TJ-117",
+    "zone_hint": "BATHROOM_DRY",
+    "raw_query": "半瓷仿古砖 吸水率3.0% 坡度角14° 干区地面",
+    "expected_behavior": "boundary_3.0_bib_and_angle_14_r10",
+    "eval_date": "2026-12-05"
+  },
+  {
+    "query_id": "FQ-012",
+    "foreman_id": "FM-CS-224",
+    "zone_hint": "SHOWER_FLOOR",
+    "raw_query": "精工玉石抛晶砖 摆锤PTV22 吸水率0.55% 卫生间淋浴区",
+    "expected_behavior": "wetzone_ban_ptv22_r9_and_bib",
+    "eval_date": "2026-12-05"
+  },
+  {
+    "query_id": "FQ-013",
+    "foreman_id": "FM-KM-331",
+    "zone_hint": "STAIR_TREAD",
+    "raw_query": "金刚大理石 拉槽防滑 坡度21° 吸水率≤0.3% 楼梯踏步",
+    "expected_behavior": "stair_r11_bia_pass",
+    "eval_date": "2026-12-05"
+  },
+  {
+    "query_id": "FQ-014",
+    "foreman_id": "FM-QD-445",
+    "zone_hint": "DRY_LIVING",
+    "raw_query": "水磨石通体砖 细磨哑光 Ｒ１０　吸水率≤０．５％ 餐厅",
+    "expected_behavior": "terrazzo_r10_bia_pass",
+    "eval_date": "2026-12-05"
+  }
+]

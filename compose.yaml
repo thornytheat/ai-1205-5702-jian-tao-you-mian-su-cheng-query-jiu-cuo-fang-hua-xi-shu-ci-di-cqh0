@@ -1,0 +1,13 @@
+services:
+  ceramic-tile-query:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${PORT:-18602}:8000"
+    environment:
+      CERAMIC_TILE_RUNTIME_DIR: "/tmp/ceramic_tile_runtime"
+      CERAMIC_TILE_CONFIG: "/app/configs/ceramic_lexicon_defaults.json"
+    read_only: true
+    tmpfs:
+      - /tmp

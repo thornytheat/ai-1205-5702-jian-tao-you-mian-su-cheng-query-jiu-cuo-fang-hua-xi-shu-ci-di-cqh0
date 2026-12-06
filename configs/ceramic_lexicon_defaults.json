@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "default_edition_id": "ed-2026-12-canary",
+  "beam_search": {
+    "beam_width": 5,
+    "length_alpha": 0.65,
+    "max_ngram_repeat": 1,
+    "max_steps": 8
+  },
+  "calibration": {
+    "temperature": 1.48,
+    "ood_energy_threshold": -1.35,
+    "max_z_distance": 4.25,
+    "min_confidence_floor": 0.28
+  },
+  "rollout": {
+    "baseline_edition": "ed-2026-11-stable",
+    "canary_edition": "ed-2026-12-canary",
+    "canary_pct": 25
+  },
+  "iso_10545_3_bands": [
+    {"band": "BIa", "max_pct_exclusive": false, "min_pct": 0.0, "max_pct": 0.5, "label": "低吸水率瓷质砖(E<=0.5%)"},
+    {"band": "BIb", "max_pct_exclusive": false, "min_pct": 0.5, "max_pct": 3.0, "label": "中低吸水率炻瓷砖(0.5%<E<=3.0%)"},
+    {"band": "BIIa", "max_pct_exclusive": false, "min_pct": 3.0, "max_pct": 6.0, "label": "中吸水率细炻砖(3.0%<E<=6.0%)"},
+    {"band": "BIIb", "max_pct_exclusive": false, "min_pct": 6.0, "max_pct": 10.0, "label": "中高吸水率炻质砖(6.0%<E<=10.0%)"},
+    {"band": "BIII", "max_pct_exclusive": true, "min_pct": 10.0, "max_pct": 100.0, "label": "高吸水率陶质砖(E>10.0%)"}
+  ],
+  "din_51130_grades": {
+    "R9": {"rank": 1, "angle_min": 6.0, "angle_max": 10.0, "ptv_min": 18},
+    "R10": {"rank": 2, "angle_min": 10.0, "angle_max": 19.0, "ptv_min": 25},
+    "R11": {"rank": 3, "angle_min": 19.0, "angle_max": 27.0, "ptv_min": 36},
+    "R12": {"rank": 4, "angle_min": 27.0, "angle_max": 35.0, "ptv_min": 45},
+    "R13": {"rank": 5, "angle_min": 35.0, "angle_max": 90.0, "ptv_min": 55}
+  }
+}

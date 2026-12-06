@@ -1,0 +1,15 @@
+[build-system]
+requires = []
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ceramic-tile-query"
+version = "0.1.0"
+description = "Ceramic glaze dialect query normalization, DIN 51130 / ISO 10545-3 mapping, bounded lattice rewrite, wet-zone ban guard, and canary lexicon rollout"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

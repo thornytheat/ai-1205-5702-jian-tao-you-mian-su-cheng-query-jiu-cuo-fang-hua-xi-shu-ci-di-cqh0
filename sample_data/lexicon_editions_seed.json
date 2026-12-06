@@ -1,0 +1,193 @@
+{
+  "editions": [
+    {
+      "edition_id": "ed-2026-11-stable",
+      "version": 1,
+      "status": "ACTIVE_BASELINE",
+      "canary_pct": 100,
+      "temperature": 1.55,
+      "ood_energy_threshold": -1.20,
+      "alias_rules": [
+        {"src": "全瓷", "dst": "PORCELAIN_BIa", "weight": 0.95, "slot": "BODY"},
+        {"src": "玻化砖", "dst": "PORCELAIN_BIa", "weight": 0.92, "slot": "BODY"},
+        {"src": "玻化瓷质", "dst": "PORCELAIN_BIa", "weight": 0.94, "slot": "BODY"},
+        {"src": "半瓷", "dst": "STONEWARE_BIb", "weight": 0.88, "slot": "BODY"},
+        {"src": "泡水砖", "dst": "EARTHENWARE_BIII", "weight": 0.96, "slot": "BODY"},
+        {"src": "瓷片", "dst": "EARTHENWARE_BIII", "weight": 0.93, "slot": "BODY"},
+        {"src": "通体大理石", "dst": "FULL_BODY_MARBLE_GLAZE", "weight": 0.91, "slot": "FINISH"},
+        {"src": "抛釉砖", "dst": "POLISHED_GLAZE", "weight": 0.90, "slot": "FINISH"},
+        {"src": "全抛釉", "dst": "POLISHED_GLAZE", "weight": 0.93, "slot": "FINISH"},
+        {"src": "微水泥", "dst": "MICRO_CEMENT_MATTE", "weight": 0.92, "slot": "FINISH"},
+        {"src": "莱姆石", "dst": "LIMESTONE_MATTE_GRIP", "weight": 0.94, "slot": "FINISH"},
+        {"src": "木纹砖", "dst": "WOOD_EMBOSSED_GRIP", "weight": 0.91, "slot": "FINISH"},
+        {"src": "仿古砖", "dst": "ANTIQUE_MATTE", "weight": 0.89, "slot": "FINISH"},
+        {"src": "红缸砖", "dst": "QUARRY_GRIT_TILE", "weight": 0.93, "slot": "FINISH"},
+        {"src": "柔光", "dst": "SATIN_SOFT", "weight": 0.86, "slot": "FINISH"},
+        {"src": "哑光", "dst": "MATTE_GRIP", "weight": 0.88, "slot": "FINISH"},
+        {"src": "止滑", "dst": "SLIP_GUARD_MIN_R11", "weight": 0.85, "slot": "SLIP"}
+      ],
+      "wetzone_policies": [
+        {
+          "policy_id": "WZ-SHOWER-2026",
+          "zone": "SHOWER_FLOOR",
+          "min_din_grade": "R11",
+          "min_barefoot": "B",
+          "max_absorption_pct": 0.5,
+          "effective_from": "2026-01-01",
+          "effective_to": "2027-01-01",
+          "priority": 100
+        },
+        {
+          "policy_id": "WZ-KITCHEN-2026",
+          "zone": "KITCHEN_WET",
+          "min_din_grade": "R11",
+          "min_barefoot": "NONE",
+          "max_absorption_pct": 3.0,
+          "effective_from": "2026-01-01",
+          "effective_to": "2027-01-01",
+          "priority": 90
+        },
+        {
+          "policy_id": "WZ-POOL-2026",
+          "zone": "POOL_DECK",
+          "min_din_grade": "R12",
+          "min_barefoot": "C",
+          "max_absorption_pct": 0.5,
+          "effective_from": "2026-01-01",
+          "effective_to": "2027-01-01",
+          "priority": 110
+        },
+        {
+          "policy_id": "WZ-COMM-KITCHEN-2026",
+          "zone": "COMMERCIAL_KITCHEN",
+          "min_din_grade": "R12",
+          "min_barefoot": "NONE",
+          "max_absorption_pct": 3.0,
+          "effective_from": "2026-01-01",
+          "effective_to": "2027-01-01",
+          "priority": 105
+        },
+        {
+          "policy_id": "WZ-BALCONY-2026",
+          "zone": "BALCONY_OPEN",
+          "min_din_grade": "R11",
+          "min_barefoot": "NONE",
+          "max_absorption_pct": 0.5,
+          "effective_from": "2026-01-01",
+          "effective_to": "2027-01-01",
+          "priority": 85
+        }
+      ]
+    },
+    {
+      "edition_id": "ed-2026-12-canary",
+      "version": 2,
+      "status": "CANARY",
+      "canary_pct": 25,
+      "temperature": 1.48,
+      "ood_energy_threshold": -1.35,
+      "alias_rules": [
+        {"src": "全瓷", "dst": "PORCELAIN_BIa", "weight": 0.97, "slot": "BODY"},
+        {"src": "玻化砖", "dst": "PORCELAIN_BIa", "weight": 0.94, "slot": "BODY"},
+        {"src": "玻化瓷质", "dst": "PORCELAIN_BIa", "weight": 0.96, "slot": "BODY"},
+        {"src": "半瓷", "dst": "STONEWARE_BIb", "weight": 0.90, "slot": "BODY"},
+        {"src": "泡水砖", "dst": "EARTHENWARE_BIII", "weight": 0.98, "slot": "BODY"},
+        {"src": "瓷片", "dst": "EARTHENWARE_BIII", "weight": 0.95, "slot": "BODY"},
+        {"src": "通体大理石", "dst": "FULL_BODY_MARBLE_GLAZE", "weight": 0.93, "slot": "FINISH"},
+        {"src": "金刚大理石", "dst": "GROOVED_MARBLE_GRIP", "weight": 0.95, "slot": "FINISH"},
+        {"src": "抛釉砖", "dst": "POLISHED_GLAZE", "weight": 0.92, "slot": "FINISH"},
+        {"src": "全抛釉", "dst": "POLISHED_GLAZE", "weight": 0.94, "slot": "FINISH"},
+        {"src": "抛晶砖", "dst": "POLISHED_GLAZE", "weight": 0.91, "slot": "FINISH"},
+        {"src": "微水泥", "dst": "MICRO_CEMENT_MATTE", "weight": 0.94, "slot": "FINISH"},
+        {"src": "莱姆石", "dst": "LIMESTONE_MATTE_GRIP", "weight": 0.96, "slot": "FINISH"},
+        {"src": "木纹砖", "dst": "WOOD_EMBOSSED_GRIP", "weight": 0.93, "slot": "FINISH"},
+        {"src": "仿古砖", "dst": "ANTIQUE_MATTE", "weight": 0.90, "slot": "FINISH"},
+        {"src": "水磨石", "dst": "TERRAZZO_HONED", "weight": 0.92, "slot": "FINISH"},
+        {"src": "红缸砖", "dst": "QUARRY_GRIT_TILE", "weight": 0.95, "slot": "FINISH"},
+        {"src": "柔光", "dst": "SATIN_SOFT", "weight": 0.88, "slot": "FINISH"},
+        {"src": "哑光", "dst": "MATTE_GRIP", "weight": 0.90, "slot": "FINISH"},
+        {"src": "止滑", "dst": "SLIP_GUARD_MIN_R11", "weight": 0.89, "slot": "SLIP"}
+      ],
+      "wetzone_policies": [
+        {
+          "policy_id": "WZ-SHOWER-2026-C",
+          "zone": "SHOWER_FLOOR",
+          "min_din_grade": "R11",
+          "min_barefoot": "B",
+          "max_absorption_pct": 0.5,
+          "effective_from": "2026-01-01",
+          "effective_to": "2027-01-01",
+          "priority": 100
+        },
+        {
+          "policy_id": "WZ-KITCHEN-2026-C",
+          "zone": "KITCHEN_WET",
+          "min_din_grade": "R11",
+          "min_barefoot": "NONE",
+          "max_absorption_pct": 3.0,
+          "effective_from": "2026-01-01",
+          "effective_to": "2027-01-01",
+          "priority": 90
+        },
+        {
+          "policy_id": "WZ-POOL-2026-C",
+          "zone": "POOL_DECK",
+          "min_din_grade": "R12",
+          "min_barefoot": "C",
+          "max_absorption_pct": 0.5,
+          "effective_from": "2026-01-01",
+          "effective_to": "2027-01-01",
+          "priority": 110
+        },
+        {
+          "policy_id": "WZ-COMM-KITCHEN-2026-C",
+          "zone": "COMMERCIAL_KITCHEN",
+          "min_din_grade": "R12",
+          "min_barefoot": "NONE",
+          "max_absorption_pct": 3.0,
+          "effective_from": "2026-01-01",
+          "effective_to": "2027-01-01",
+          "priority": 105
+        },
+        {
+          "policy_id": "WZ-BALCONY-2026-C",
+          "zone": "BALCONY_OPEN",
+          "min_din_grade": "R11",
+          "min_barefoot": "NONE",
+          "max_absorption_pct": 0.5,
+          "effective_from": "2026-01-01",
+          "effective_to": "2027-01-01",
+          "priority": 85
+        }
+      ]
+    }
+  ],
+  "cyclic_alias_adversarial": [
+    {"src": "全瓷砖", "dst": "玻化砖", "weight": 0.9, "slot": "BODY"},
+    {"src": "玻化砖", "dst": "抛光通体砖", "weight": 0.88, "slot": "BODY"},
+    {"src": "抛光通体砖", "dst": "全瓷砖", "weight": 0.87, "slot": "BODY"},
+    {"src": "柔光砖", "dst": "柔光砖", "weight": 0.85, "slot": "FINISH"}
+  ],
+  "overlapping_policy_adversarial": [
+    {
+      "policy_id": "WZ-SHOWER-V1",
+      "zone": "SHOWER_FLOOR",
+      "min_din_grade": "R10",
+      "min_barefoot": "A",
+      "max_absorption_pct": 3.0,
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-09-01",
+      "priority": 80
+    },
+    {
+      "policy_id": "WZ-SHOWER-V2",
+      "zone": "SHOWER_FLOOR",
+      "min_din_grade": "R11",
+      "min_barefoot": "B",
+      "max_absorption_pct": 0.5,
+      "effective_from": "2026-06-01",
+      "effective_to": "2027-01-01",
+      "priority": 100
+    }
+  ]
+}
