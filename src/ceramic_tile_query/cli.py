@@ -5,9 +5,11 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from typing import Sequence
+from pathlib import Path
+from typing import Any, Sequence
 
 from ceramic_tile_query.pipeline import CeramicQueryPipeline
+from ceramic_tile_query.tile_lexicon_rollout import HotfixGateError
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -37,12 +39,72 @@ def build_parser() -> argparse.ArgumentParser:
     r_cmd.add_argument("--expected-version", type=int, default=None, help="Optimistic lock expected version.")
     r_cmd.add_argument("--rollback-to", default=None, help="Baseline edition ID to roll back to.")
 
+    hf_cmd = sub.add_parser("hotfix", help="Stage, verify, or publish a rule hotfix, or gate a traffic adjustment.")
+    hf_sub = hf_cmd.add_subparsers(dest="hotfix_command", required=True)
+
+    hf_submit = hf_sub.add_parser("submit", help="Stage and verify a rule hotfix patch.")
+    hf_submit.add_argument("--patch-id", required=True, help="Unique hotfix patch ID.")
+    hf_submit.add_argument("--edition-id", default="ed-2026-12-canary", help="Target edition ID.")
+    hf_submit.add_argument("--patch-file", required=True, help="JSON file with payload_patch rules.")
+    hf_submit.add_argument("--no-verify", action="store_true", help="Stage as PENDING_VERIFICATION without verifying.")
+
+    hf_verify = hf_sub.add_parser("verify", help="Re-run verification on a staged hotfix.")
+    hf_verify.add_argument("--patch-id", required=True, help="Hotfix patch ID.")
+
+    hf_publish = hf_sub.add_parser("publish", help="Publish a verified hotfix atomically.")
+    hf_publish.add_argument("--patch-id", required=True, help="Verified hotfix patch ID.")
+    hf_publish.add_argument("--canary-pct", type=int, default=None, help="Optional new canary traffic percentage.")
+    hf_publish.add_argument("--status", default=None, help="Optional new edition status.")
+
+    hf_list = hf_sub.add_parser("list", help="List hotfix patches for an edition.")
+    hf_list.add_argument("--edition-id", default=None, help="Optional edition ID filter.")
+    hf_list.add_argument("--state", default=None, help="Optional lifecycle state filter.")
+
+    hf_gate = hf_sub.add_parser("adjust-traffic", help="Gate a scheduled traffic adjustment against unverified hotfixes.")
+    hf_gate.add_argument("--edition-id", default="ed-2026-12-canary", help="Target edition ID.")
+    hf_gate.add_argument("--canary-pct", type=int, required=True, help="Requested canary traffic percentage.")
+
     sub.add_parser("audit-verify", help="Verify hash-chain integrity and count conservation of audit vault.")
 
     s_cmd = sub.add_parser("serve", help="Start pure-stdlib ThreadingHTTPServer JSON API.")
     s_cmd.add_argument("--host", default="0.0.0.0", help="Bind host address.")
     s_cmd.add_argument("--port", type=int, default=8000, help="Listen port.")
     return parser
+
+
+def _handle_hotfix(pipeline: CeramicQueryPipeline, args: argparse.Namespace) -> Any:
+    """Dispatch hotfix subcommands and serialize their receipts/decisions."""
+    rollout = pipeline.rollout_service
+    sub = args.hotfix_command
+    if sub == "submit":
+        payload_patch = json.loads(Path(args.patch_file).read_text(encoding="utf-8-sig"))
+        record = rollout.submit_hotfix(
+            patch_id=args.patch_id,
+            edition_id=args.edition_id,
+            payload_patch=payload_patch,
+            verify_now=not args.no_verify,
+        )
+        return record.to_dict()
+    if sub == "verify":
+        return rollout.verify_hotfix(patch_id=args.patch_id).to_dict()
+    if sub == "publish":
+        receipt = rollout.publish_hotfix(
+            patch_id=args.patch_id,
+            canary_pct=args.canary_pct,
+            status=args.status,
+        )
+        return receipt.to_dict()
+    if sub == "list":
+        states = (args.state,) if args.state else None
+        patches = rollout.list_hotfix_patches(edition_id=args.edition_id, states=states)
+        return {"patches": [p.to_dict() for p in patches], "count": len(patches)}
+    if sub == "adjust-traffic":
+        decision = rollout.adjust_traffic_with_gate(
+            edition_id=args.edition_id,
+            requested_canary_pct=args.canary_pct,
+        )
+        return decision.to_dict()
+    raise HotfixGateError("HOTFIX_UNKNOWN_SUBCOMMAND", sub)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -83,6 +145,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             output = receipt.to_dict()
         else:
             output = pipeline.rollout_service.get_rollout_status()
+    elif args.command == "hotfix":
+        output = _handle_hotfix(pipeline, args)
     elif args.command == "audit-verify":
         output = pipeline.audit_service.verify_chain().to_dict()
     else:

@@ -18,7 +18,7 @@ from ceramic_tile_query.glaze_dialect_parser import GlazeDialectParserService
 from ceramic_tile_query.porosity_fit_ranker import PorosityFitRankerService, PorosityQueryTarget
 from ceramic_tile_query.slip_rating_norm import SlipNormalizationInput, SlipRatingNormService
 from ceramic_tile_query.tile_alias_lattice import AliasRule, TileAliasLatticeService
-from ceramic_tile_query.tile_lexicon_rollout import TileLexiconRolloutService
+from ceramic_tile_query.tile_lexicon_rollout import RuleVersionDriftError, TileLexiconRolloutService
 from ceramic_tile_query.wetzone_ban_guard import WetZoneBanGuardService, WetZoneCandidateSpec, WetZonePolicy
 
 
@@ -93,10 +93,48 @@ class CeramicQueryPipeline:
         zone_hint: str | None = None,
         eval_date: str = "2026-12-05",
         record_audit: bool = True,
+        max_snapshot_retries: int = 3,
     ) -> dict[str, Any]:
-        """Execute full 7-module ceramic query normalization, rewrite, ban check, and ranking."""
-        route = self.rollout_service.route_query(routing_key=f"{foreman_id}:{query_id}")
-        edition = self.rollout_service.get_edition(route.selected_edition_id)
+        """Resolve a query against one immutable rule snapshot, retrying on concurrent hotfix drift.
+
+        Every stage inside a single attempt — routing, alias rewrite, wet-zone decision,
+        ranking, and ledger posting — pins the same (edition_id, config_hash). If a hotfix
+        publication lands mid-flight, the snapshot guard raises RuleVersionDriftError and the
+        whole query re-routes onto the new version instead of mixing rules across stages.
+        """
+        last_drift: RuleVersionDriftError | None = None
+        for attempt in range(max(1, max_snapshot_retries)):
+            try:
+                return self._resolve_query_once(
+                    raw_query=raw_query,
+                    query_id=query_id,
+                    foreman_id=foreman_id,
+                    zone_hint=zone_hint,
+                    eval_date=eval_date,
+                    record_audit=record_audit,
+                )
+            except RuleVersionDriftError as exc:
+                last_drift = exc
+                continue
+        raise last_drift  # pragma: no cover - loop always returns or raises
+
+    def _resolve_query_once(
+        self,
+        raw_query: str,
+        query_id: str = "Q-ADHOC",
+        foreman_id: str = "FM-DEFAULT",
+        zone_hint: str | None = None,
+        eval_date: str = "2026-12-05",
+        record_audit: bool = True,
+    ) -> dict[str, Any]:
+        """One end-to-end attempt pinned to a single routed rule version snapshot."""
+        # Routing + edition snapshot resolve under one rollout lock so every downstream stage
+        # (alias rewrite, wet-zone decision, ranking, audit posting) shares the same rule version.
+        route, edition = self.rollout_service.route_and_snapshot(
+            routing_key=f"{foreman_id}:{query_id}"
+        )
+        snapshot_edition_id = edition.edition_id
+        snapshot_config_hash = edition.config_hash
 
         parsed = self.parser_service.parse_query(raw_query=raw_query, query_id=query_id, zone_hint=zone_hint)
         dialect_hints = tuple(tok.canonical_hint for tok in parsed.tokens if tok.category == "DIALECT_TERM")
@@ -119,6 +157,12 @@ class CeramicQueryPipeline:
             query_terms=lattice_terms,
             rules=edition.payload.get("alias_rules", []),
         )
+        # Concurrent hotfix guard: alias rewrite must stay on the routed rule version.
+        self.rollout_service.assert_snapshot_consistency(
+            snapshot_edition_id,
+            snapshot_config_hash,
+            stage_observations={"alias_rewrite": lattice_res.config_hash},
+        )
 
         wet_spec = WetZoneCandidateSpec(
             query_id=query_id,
@@ -134,6 +178,12 @@ class CeramicQueryPipeline:
             edition_id=edition.edition_id,
             config_hash=edition.config_hash,
             policies=edition.payload.get("wetzone_policies", []),
+        )
+        # Wet-zone judgment must use the same rule version as routing and alias rewrite.
+        self.rollout_service.assert_snapshot_consistency(
+            snapshot_edition_id,
+            snapshot_config_hash,
+            stage_observations={"wetzone_guard": ban_order.config_hash},
         )
 
         has_ceramic_signal = any(
@@ -173,6 +223,16 @@ class CeramicQueryPipeline:
 
         audit_id: str | None = None
         if record_audit:
+            # Final pre-ledger guard: routing, rewrite, wet-zone, ranking, and ledger all pin one version.
+            self.rollout_service.assert_snapshot_consistency(
+                snapshot_edition_id,
+                snapshot_config_hash,
+                stage_observations={
+                    "alias_rewrite": lattice_res.config_hash,
+                    "wetzone_guard": ban_order.config_hash,
+                    "ranker": rank_res.config_hash,
+                },
+            )
             entry = self.audit_service.record_query_evaluation(
                 edition_id=edition.edition_id,
                 config_hash=edition.config_hash,
@@ -184,6 +244,7 @@ class CeramicQueryPipeline:
                     "ban_order_id": ban_order.ban_order_id,
                     "free_energy": round(rank_res.free_energy, 6),
                     "top_sku": rank_res.candidates[0].sku_id if (rank_res.candidates and not rank_res.abstained) else None,
+                    "traffic_generation": route.traffic_generation,
                 },
             )
             audit_id = entry.entry_id

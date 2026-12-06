@@ -8,6 +8,7 @@ import os
 import sqlite3
 import tempfile
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -176,6 +177,39 @@ class CeramicWalStore:
                     created_at TEXT NOT NULL
                 );
                 """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS hotfix_patches (
+                    patch_id TEXT PRIMARY KEY,
+                    edition_id TEXT NOT NULL,
+                    state TEXT NOT NULL,
+                    base_version INTEGER NOT NULL,
+                    base_config_hash TEXT NOT NULL,
+                    payload_patch_json TEXT NOT NULL,
+                    verification_errors_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS rollout_traffic_epochs (
+                    epoch_id INTEGER PRIMARY KEY CHECK (epoch_id = 1),
+                    traffic_generation INTEGER NOT NULL,
+                    last_rollback_generation INTEGER NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                """
+            )
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO rollout_traffic_epochs (
+                    epoch_id, traffic_generation, last_rollback_generation, updated_at
+                ) VALUES (1, 0, 0, ?);
+                """,
+                (datetime.now(timezone.utc).isoformat(),),
             )
             conn.execute("COMMIT;")
         except Exception:

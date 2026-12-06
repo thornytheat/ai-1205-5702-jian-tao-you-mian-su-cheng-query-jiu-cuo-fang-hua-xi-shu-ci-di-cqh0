@@ -14,7 +14,12 @@ from ceramic_tile_query.pipeline import CeramicQueryPipeline
 from ceramic_tile_query.porosity_fit_ranker import PorosityQueryTarget
 from ceramic_tile_query.slip_rating_norm import SlipNormalizationInput
 from ceramic_tile_query.tile_alias_lattice import AliasCycleError, StaleLatticeCacheError
-from ceramic_tile_query.tile_lexicon_rollout import StaleEditionError
+from ceramic_tile_query.tile_lexicon_rollout import (
+    HotfixGateError,
+    HotfixValidationError,
+    RuleVersionDriftError,
+    StaleEditionError,
+)
 from ceramic_tile_query.wetzone_ban_guard import PolicyWindowOverlapError, WetZoneCandidateSpec
 
 ROUTE_CATALOG: list[dict[str, str]] = [
@@ -27,6 +32,11 @@ ROUTE_CATALOG: list[dict[str, str]] = [
     {"method": "POST", "path": "/api/v1/ceramic/ranker/score", "summary": "Score SKUs with temperature softmax and OOD energy"},
     {"method": "GET", "path": "/api/v1/ceramic/rollout/status", "summary": "Inspect baseline and canary lexicon editions"},
     {"method": "POST", "path": "/api/v1/ceramic/rollout/transition", "summary": "Update canary pct or rollback with optimistic lock"},
+    {"method": "POST", "path": "/api/v1/ceramic/rollout/hotfix/submit", "summary": "Stage and verify a rule hotfix without changing live rules"},
+    {"method": "POST", "path": "/api/v1/ceramic/rollout/hotfix/verify", "summary": "Re-run alias-cycle and wet-zone window verification on a hotfix"},
+    {"method": "POST", "path": "/api/v1/ceramic/rollout/hotfix/publish", "summary": "Atomically publish a verified hotfix with version + traffic receipt"},
+    {"method": "GET", "path": "/api/v1/ceramic/rollout/hotfix/list", "summary": "List hotfix patches and their verification states"},
+    {"method": "POST", "path": "/api/v1/ceramic/rollout/traffic/adjust", "summary": "Gate a scheduled traffic adjustment against unverified hotfixes"},
     {"method": "POST", "path": "/api/v1/ceramic/pipeline/resolve", "summary": "Run full 7-module foreman query resolution"},
     {"method": "GET", "path": "/api/v1/ceramic/audit/verify", "summary": "Verify SHA-256 audit ledger and count conservation"},
     {"method": "GET", "path": "/api/v1/ceramic/audit/entries", "summary": "List hash-chained audit ledger entries"},
@@ -80,6 +90,17 @@ class CeramicHttpHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, {"routes": ROUTE_CATALOG})
             elif path == "/api/v1/ceramic/rollout/status":
                 self._send_json(HTTPStatus.OK, self.pipeline.rollout_service.get_rollout_status())
+            elif path == "/api/v1/ceramic/rollout/hotfix/list":
+                edition_id = qs.get("edition_id", [None])[0]
+                state = qs.get("state", [None])[0]
+                states = (state,) if state else None
+                patches = self.pipeline.rollout_service.list_hotfix_patches(
+                    edition_id=edition_id, states=states
+                )
+                self._send_json(
+                    HTTPStatus.OK,
+                    {"patches": [p.to_dict() for p in patches], "count": len(patches)},
+                )
             elif path == "/api/v1/ceramic/audit/verify":
                 self._send_json(HTTPStatus.OK, self.pipeline.audit_service.verify_chain().to_dict())
             elif path == "/api/v1/ceramic/audit/entries":
@@ -187,6 +208,69 @@ class CeramicHttpHandler(BaseHTTPRequestHandler):
                         reason=str(body.get("reason", "api_canary_update")),
                     )
                 self._send_json(HTTPStatus.OK, receipt.to_dict())
+            elif path == "/api/v1/ceramic/rollout/hotfix/submit":
+                record = self.pipeline.rollout_service.submit_hotfix(
+                    patch_id=str(body["patch_id"]),
+                    edition_id=str(body["edition_id"]),
+                    payload_patch=dict(body["payload_patch"]),
+                    reason=str(body.get("reason", "api_hotfix_submit")),
+                    verify_now=bool(body.get("verify_now", True)),
+                )
+                if record.state == "REJECTED":
+                    reason_code = (
+                        record.verification_errors[0]["reason_code"]
+                        if record.verification_errors
+                        else "HOTFIX_REJECTED"
+                    )
+                    self._send_json(
+                        HTTPStatus.UNPROCESSABLE_ENTITY,
+                        {
+                            "error": reason_code,
+                            "detail": f"hotfix {record.patch_id} failed verification; live edition unchanged",
+                            "conflicts": [dict(c) for c in record.verification_errors],
+                            "patch": record.to_dict(),
+                        },
+                    )
+                else:
+                    self._send_json(HTTPStatus.OK, record.to_dict())
+            elif path == "/api/v1/ceramic/rollout/hotfix/verify":
+                record = self.pipeline.rollout_service.verify_hotfix(
+                    patch_id=str(body["patch_id"]),
+                    reason=str(body.get("reason", "api_hotfix_verify")),
+                )
+                if record.state == "REJECTED":
+                    reason_code = (
+                        record.verification_errors[0]["reason_code"]
+                        if record.verification_errors
+                        else "HOTFIX_REJECTED"
+                    )
+                    self._send_json(
+                        HTTPStatus.UNPROCESSABLE_ENTITY,
+                        {
+                            "error": reason_code,
+                            "detail": f"hotfix {record.patch_id} failed verification",
+                            "conflicts": [dict(c) for c in record.verification_errors],
+                            "patch": record.to_dict(),
+                        },
+                    )
+                else:
+                    self._send_json(HTTPStatus.OK, record.to_dict())
+            elif path == "/api/v1/ceramic/rollout/hotfix/publish":
+                receipt = self.pipeline.rollout_service.publish_hotfix(
+                    patch_id=str(body["patch_id"]),
+                    canary_pct=int(body["canary_pct"]) if body.get("canary_pct") is not None else None,
+                    status=body.get("status"),
+                    reason=str(body.get("reason", "api_hotfix_publish")),
+                )
+                self._send_json(HTTPStatus.OK, receipt.to_dict())
+            elif path == "/api/v1/ceramic/rollout/traffic/adjust":
+                decision = self.pipeline.rollout_service.adjust_traffic_with_gate(
+                    edition_id=str(body["edition_id"]),
+                    requested_canary_pct=int(body["canary_pct"]),
+                    reason=str(body.get("reason", "api_scheduled_traffic")),
+                )
+                # A blocked adjustment is an explicit, well-formed gate verdict — still 200 with effective=false.
+                self._send_json(HTTPStatus.OK, decision.to_dict())
             elif path == "/api/v1/ceramic/pipeline/resolve":
                 res = self.pipeline.resolve_query(
                     raw_query=str(body.get("raw_query", "")),
@@ -199,10 +283,16 @@ class CeramicHttpHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, res)
             else:
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "NOT_FOUND", "path": path})
-        except (StaleEditionError, StaleLatticeCacheError) as exc:
-            self._send_json(HTTPStatus.CONFLICT, {"error": "CONFLICT", "detail": str(exc)})
-        except (AliasCycleError, PolicyWindowOverlapError, ValueError) as exc:
-            self._send_json(HTTPStatus.UNPROCESSABLE_ENTITY, {"error": "VALIDATION_ERROR", "detail": str(exc)})
+        except (StaleEditionError, StaleLatticeCacheError, HotfixGateError, RuleVersionDriftError) as exc:
+            code = getattr(exc, "reason_code", None) or "CONFLICT"
+            self._send_json(HTTPStatus.CONFLICT, {"error": code, "detail": str(exc)})
+        except (AliasCycleError, PolicyWindowOverlapError, HotfixValidationError, ValueError) as exc:
+            code = getattr(exc, "reason_code", None) or "VALIDATION_ERROR"
+            payload = {"error": code, "detail": str(exc)}
+            conflicts = getattr(exc, "conflicts", None)
+            if conflicts:
+                payload["conflicts"] = [dict(c) for c in conflicts]
+            self._send_json(HTTPStatus.UNPROCESSABLE_ENTITY, payload)
         except KeyError as exc:
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "RESOURCE_NOT_FOUND", "detail": str(exc)})
         except Exception as exc:

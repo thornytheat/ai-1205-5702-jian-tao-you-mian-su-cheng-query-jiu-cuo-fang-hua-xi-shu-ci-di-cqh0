@@ -31,6 +31,27 @@ PYTHONPATH=src python3 -m ceramic_tile_query.cli demo
 PYTHONPATH=src python3 -m ceramic_tile_query.cli degraded
 ```
 
+规则热修（暂存核验 → 发布回执 → 调流闸门）：
+
+```bash
+# 暂存并立即核验补丁（别名环 / 湿区窗重叠会置 REJECTED 且保留原版）
+PYTHONPATH=src python3 -m ceramic_tile_query.cli hotfix submit --patch-id hf-1 \
+  --edition-id ed-2026-12-canary --patch-file ./hotfix_payload.json
+# 补丁未核验完但到调流时间：闸门判定本次调流是否生效及生效版本
+PYTHONPATH=src python3 -m ceramic_tile_query.cli hotfix adjust-traffic \
+  --edition-id ed-2026-12-canary --canary-pct 75
+# 核验通过后原子发布，回执含生效版本与流量归属
+PYTHONPATH=src python3 -m ceramic_tile_query.cli hotfix publish --patch-id hf-1
+```
+
+热修与调流闸门 HTTP 端点：
+
+- `POST /api/v1/ceramic/rollout/hotfix/submit`：暂存并核验热修补丁（失败 HTTP 422，线上版本不变）
+- `POST /api/v1/ceramic/rollout/hotfix/verify`：对在途补丁重新核验
+- `POST /api/v1/ceramic/rollout/hotfix/publish`：原子发布已核验补丁，回执写明 `published_version` 与 `traffic_assignment`
+- `GET  /api/v1/ceramic/rollout/hotfix/list`：查询补丁生命周期状态
+- `POST /api/v1/ceramic/rollout/traffic/adjust`：调流闸门，未核验补丁在场时返回 `effective=false` 及继续生效的版本
+
 单条工长查询解析：
 
 ```bash
